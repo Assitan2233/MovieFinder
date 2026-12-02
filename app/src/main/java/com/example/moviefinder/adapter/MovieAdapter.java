@@ -1,6 +1,7 @@
 package com.example.moviefinder.adapter;
 
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -22,11 +23,20 @@ public class MovieAdapter
 
     private final List<Movie> movies = new ArrayList<>();
     private final OnMovieClickListener listener;
+    private final OnRemoveFavoriteListener removeListener;
 
     public MovieAdapter(OnMovieClickListener listener) {
-        this.listener = listener;
+        this(listener, null);
     }
 
+    public MovieAdapter(OnMovieClickListener listener,
+                        OnRemoveFavoriteListener removeListener) {
+        this.listener = listener;
+        this.removeListener = removeListener;
+    }
+    public interface OnRemoveFavoriteListener {
+        void onRemoveFavorite(Movie movie);
+    }
     public void setMovies(List<Movie> newMovies) {
         movies.clear();
         movies.addAll(newMovies);
@@ -74,6 +84,14 @@ public class MovieAdapter
                     listener.onMovieClick(movie);
                 }
             });
+            if (removeListener != null) {
+                b.btnRemoveFavorite.setVisibility(View.VISIBLE);
+
+                b.btnRemoveFavorite.setOnClickListener(v ->
+                        removeListener.onRemoveFavorite(movie));
+            } else {
+                b.btnRemoveFavorite.setVisibility(View.GONE);
+            }
         }
     }
 }

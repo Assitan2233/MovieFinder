@@ -4,31 +4,57 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
-import com.example.moviefinder.model.FakeData;
-import com.example.moviefinder.model.Movie;
-
 import java.util.ArrayList;
 import java.util.List;
 
+import com.example.moviefinder.data.MovieRepository;
+import com.example.moviefinder.model.Movie;
+
 public class MovieViewModel extends ViewModel {
 
+    private final MovieRepository repository = new MovieRepository();
+
     private final MutableLiveData<List<Movie>> movies =
-            new MutableLiveData<>(FakeData.movies());
+            new MutableLiveData<>(new ArrayList<>());
+
+    private final MutableLiveData<Boolean> loading =
+            new MutableLiveData<>(false);
+
+    private final MutableLiveData<String> error =
+            new MutableLiveData<>();
 
     public LiveData<List<Movie>> getMovies() {
         return movies;
     }
 
-    public void searchMovies(String query) {
-        List<Movie> result = new ArrayList<>();
+    public LiveData<Boolean> getLoading() {
+        return loading;
+    }
 
-        for (Movie movie : FakeData.movies()) {
-            if (movie.getTitle().toLowerCase()
-                    .contains(query.toLowerCase())) {
-                result.add(movie);
+    public LiveData<String> getError() {
+        return error;
+    }
+
+    public void search(String query) {
+        if (query == null || query.trim().isEmpty()) return;
+
+        loading.setValue(true);
+        error.setValue(null);
+
+        repository.search(query, new MovieRepository.ResultCallback<List<Movie>>() {
+
+            @Override
+            public void onSuccess(List<Movie> data) {
+                loading.setValue(false);
+                movies.setValue(data);
             }
-        }
 
-        movies.setValue(result);
+            @Override
+            public void onError(String message) {
+                loading.setValue(false);
+                movies.setValue(new ArrayList<>());
+                error.setValue(message);
+            }
+        });
     }
 }

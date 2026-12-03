@@ -1,36 +1,42 @@
 package com.example.moviefinder.data;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 
-import java.util.HashSet;
-import java.util.Set;
+import androidx.lifecycle.LiveData;
+
+import com.example.moviefinder.model.Movie;
+
+import java.util.List;
+import java.util.concurrent.Executors;
 
 public class FavoritesStore {
 
-    private static final String PREFS = "moviefinder_prefs";
-    private static final String KEY = "favorites";
-
-    private final SharedPreferences prefs;
+    private final FavoriteDao dao;
 
     public FavoritesStore(Context context) {
-        prefs = context.getApplicationContext()
-                .getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        dao = AppDatabase.get(context).favoriteDao();
     }
 
-    public Set<String> getAll() {
-        return new HashSet<>(prefs.getStringSet(KEY, new HashSet<>()));
+    public LiveData<List<Movie>> getAll() {
+        return dao.getAll();
     }
 
-    public boolean isFavorite(String imdbId) {
-        return getAll().contains(imdbId);
+    public void add(Movie movie) {
+        AppDatabase.IO.execute(() -> dao.insert(movie));
     }
 
-    public void toggle(String imdbId) {
-        Set<String> set = getAll();
-        if (!set.remove(imdbId)) {
-            set.add(imdbId);
-        }
-        prefs.edit().putStringSet(KEY, set).apply();
+    public void remove(Movie movie) {
+        AppDatabase.IO.execute(() -> dao.delete(movie));
+    }
+
+    public void toggle(Movie movie) {
+        AppDatabase.IO.execute(() -> {
+            Integer count = dao.countByIdSync(movie.getImdbId());
+            if (count != null && count > 0) {
+                dao.delete(movie);
+            } else {
+                dao.insert(movie);
+            }
+        });
     }
 }

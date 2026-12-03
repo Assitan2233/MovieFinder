@@ -1,24 +1,25 @@
 package com.example.moviefinder;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
+import android.widget.TextView;
+
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.example.moviefinder.adapter.MovieAdapter;
-import com.example.moviefinder.data.FavoritesStore;
-import com.example.moviefinder.model.FakeData;
+import com.example.moviefinder.data.AppDatabase;
+import com.example.moviefinder.data.FavoriteDao;
 import com.example.moviefinder.model.Movie;
-import android.content.Intent;
-import java.util.ArrayList;
-import java.util.List;
-import android.widget.TextView;
-import android.view.View;
 
 public class FavoritesActivity extends AppCompatActivity {
+
     private RecyclerView rv;
     private TextView tvEmpty;
-    private FavoritesStore store;
     private MovieAdapter adapter;
+    private FavoriteDao dao;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -27,50 +28,57 @@ public class FavoritesActivity extends AppCompatActivity {
 
         rv = findViewById(R.id.rvFavorites);
         tvEmpty = findViewById(R.id.tvEmpty);
+
         rv.setLayoutManager(new LinearLayoutManager(this));
 
-         store = new FavoritesStore(this);
+        // Initialiser Room
+        dao = AppDatabase.get(this).favoriteDao();
 
+        // Initialiser l'adaptateur
         adapter = new MovieAdapter(
                 movie -> {
-                    Intent intent = new Intent(FavoritesActivity.this, DetailActivity.class);
-                    intent.putExtra(DetailActivity.EXTRA_IMDB_ID, movie.getImdbId());
+                    Intent intent = new Intent(
+                            FavoritesActivity.this,
+                            DetailActivity.class
+                    );
+
+                    intent.putExtra(
+                            DetailActivity.EXTRA_IMDB_ID,
+                            movie.getImdbId()
+                    );
+
+                    intent.putExtra(
+                            DetailActivity.EXTRA_TITLE,
+                            movie.getTitle()
+                    );
+
+                    intent.putExtra(
+                            DetailActivity.EXTRA_YEAR,
+                            movie.getYear()
+                    );
+
                     startActivity(intent);
                 },
                 movie -> {
-                    store.toggle(movie.getImdbId());
-
-                    List<Movie> updatedFavorites = new ArrayList<>();
-
-                    for (Movie film : FakeData.movies()) {
-                        if (store.isFavorite(film.getImdbId())) {
-                            updatedFavorites.add(film);
-                        }
-                    }
-
-                    adapter.setMovies(updatedFavorites);
-                    tvEmpty.setVisibility(updatedFavorites.isEmpty() ? View.VISIBLE : View.GONE);
+                    // Retirer le film des favoris
+                    AppDatabase.IO.execute(() -> dao.delete(movie));
                 }
         );
 
         rv.setAdapter(adapter);
 
-    }
-    @Override
-    protected void onResume() {
-        super.onResume();
-        List<Movie> favorites = new ArrayList<>();
+        // Observer les favoris enregistrés dans Room
+        dao.getAll().observe(this, favorites -> {
 
-        for (Movie movie : FakeData.movies()) {
-            if (store.isFavorite(movie.getImdbId())) {
-                favorites.add(movie);
+            adapter.setMovies(favorites);
+
+            if (favorites == null || favorites.isEmpty()) {
+                tvEmpty.setVisibility(View.VISIBLE);
+                rv.setVisibility(View.GONE);
+            } else {
+                tvEmpty.setVisibility(View.GONE);
+                rv.setVisibility(View.VISIBLE);
             }
-        }
-
-        adapter.setMovies(favorites);
-
-        tvEmpty.setVisibility(favorites.isEmpty() ? View.VISIBLE : View.GONE);
-
+        });
     }
-
 }

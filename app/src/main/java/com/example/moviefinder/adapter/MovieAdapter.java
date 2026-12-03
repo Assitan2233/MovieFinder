@@ -3,7 +3,7 @@ package com.example.moviefinder.adapter;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-
+import com.bumptech.glide.Glide;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -77,7 +77,17 @@ public class MovieAdapter
         void bind(Movie movie) {
             b.tvTitle.setText(movie.getTitle());
             b.tvYear.setText(movie.getYear());
-            b.ivPoster.setImageResource(R.drawable.ic_movie_placeholder);
+            String poster = movie.getPoster();
+
+            if (poster == null || poster.equals("N/A")) {
+                b.ivPoster.setImageResource(R.drawable.ic_movie_placeholder);
+            } else {
+                Glide.with(b.ivPoster)
+                        .load(poster)
+                        .placeholder(R.drawable.ic_movie_placeholder)
+                        .error(R.drawable.ic_movie_placeholder)
+                        .into(b.ivPoster);
+            }
 
             b.getRoot().setOnClickListener(v -> {
                 if (listener != null) {

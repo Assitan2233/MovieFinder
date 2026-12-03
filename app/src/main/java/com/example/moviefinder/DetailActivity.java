@@ -18,8 +18,10 @@ import com.example.moviefinder.data.AppDatabase;
 import com.example.moviefinder.data.FavoriteDao;
 import com.example.moviefinder.data.MovieRepository;
 import com.example.moviefinder.model.Movie;
+import com.example.moviefinder.util.MovieFormatter;
 
 public class DetailActivity extends AppCompatActivity {
+
     public static final String EXTRA_TITLE = "extra_title";
     public static final String EXTRA_YEAR = "extra_year";
     public static final String EXTRA_IMDB_ID = "extra_imdb_id";
@@ -88,27 +90,26 @@ public class DetailActivity extends AppCompatActivity {
 
                 currentMovie = movie;
 
-                tvTitle.setText(display(movie.getTitle()));
-                tvYear.setText(display(movie.getYear()));
-                tvGenre.setText(display(movie.getGenre()));
-                tvDirector.setText(display(movie.getDirector()));
-                tvRuntime.setText(display(movie.getRuntime()));
-                tvRating.setText(display(movie.getImdbRating()));
-                tvPlot.setText(display(movie.getPlot()));
+                tvTitle.setText(MovieFormatter.valueOrDefault(movie.getTitle()));
+                tvYear.setText(MovieFormatter.valueOrDefault(movie.getYear()));
+                tvGenre.setText(MovieFormatter.valueOrDefault(movie.getGenre()));
+                tvDirector.setText(MovieFormatter.valueOrDefault(movie.getDirector()));
+                tvRuntime.setText(MovieFormatter.valueOrDefault(movie.getRuntime()));
+                tvRating.setText(MovieFormatter.valueOrDefault(movie.getImdbRating()));
+                tvPlot.setText(MovieFormatter.valueOrDefault(movie.getPlot()));
 
-                if (movie.getPoster() == null
-                        || movie.getPoster().equals("N/A")) {
-
-                    ivPoster.setImageResource(
-                            R.drawable.ic_movie_placeholder);
-
-                } else {
+                if (MovieFormatter.hasPoster(movie.getPoster())) {
 
                     Glide.with(DetailActivity.this)
                             .load(movie.getPoster())
                             .placeholder(R.drawable.ic_movie_placeholder)
                             .error(R.drawable.ic_movie_placeholder)
                             .into(ivPoster);
+
+                } else {
+
+                    ivPoster.setImageResource(
+                            R.drawable.ic_movie_placeholder);
                 }
             }
 
@@ -156,13 +157,5 @@ public class DetailActivity extends AppCompatActivity {
                 AppDatabase.IO.execute(() -> dao.insert(currentMovie));
             }
         });
-    }
-
-    private String display(String value) {
-        if (value == null || value.isEmpty() || value.equals("N/A")) {
-            return "Non renseigné";
-        }
-
-        return value;
     }
 }
